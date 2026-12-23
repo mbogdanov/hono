@@ -349,6 +349,31 @@ describe('EventProcessor.createRequest', () => {
     expect(request.headers.get('x-forwarded-for')).toEqual('203.0.113.1, 203.0.113.10')
   })
 
+  it('Should preserve every repeated header value for ALB event', () => {
+    const event: LambdaEvent = {
+      httpMethod: 'GET',
+      path: '/my/path',
+      body: null,
+      isBase64Encoded: false,
+      requestContext: {
+        elb: { targetGroupArn: 'arn:aws:elasticloadbalancing:...' },
+      },
+      multiValueHeaders: {
+        host: ['example.test'],
+        accept: ['text/html', 'application/json'],
+        'x-forwarded-for': ['203.0.113.1', '203.0.113.10'],
+        cookie: ['a=1', 'b=2'],
+      },
+    }
+
+    const processor = getProcessor(event)
+    const request = processor.createRequest(event)
+
+    expect(request.headers.get('accept')).toEqual('text/html, application/json')
+    expect(request.headers.get('x-forwarded-for')).toEqual('203.0.113.1, 203.0.113.10')
+    expect(request.headers.get('cookie')).toEqual('a=1; b=2')
+  })
+
   it('Should return valid Request object from version 2.0 API Gateway event', () => {
     const event: LambdaEvent = {
       ...baseV2Event,
