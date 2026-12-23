@@ -36,6 +36,15 @@ describe('Resolve trailing slash', () => {
       expect(loc.pathname).toBe('/the/example/endpoint/without/trailing/slash')
     })
 
+    it('should trim repeated trailing slashes in a single redirect', async () => {
+      const resp = await app.request('/the/example/endpoint/without/trailing/slash///')
+      const loc = new URL(resp.headers.get('location')!)
+
+      expect(resp).not.toBeNull()
+      expect(resp.status).toBe(301)
+      expect(loc.pathname).toBe('/the/example/endpoint/without/trailing/slash')
+    })
+
     it('should preserve query parameters when redirecting', async () => {
       const resp = await app.request('/the/example/endpoint/without/trailing/slash/?exampleParam=1')
       const loc = new URL(resp.headers.get('location')!)
@@ -126,12 +135,21 @@ describe('Resolve trailing slash', () => {
     })
 
     it('should redirect exact route with trailing slash', async () => {
-      const resp = await app.request('/exact-path/')
+      const resp = await app.request('/exact-path//')
       const loc = new URL(resp.headers.get('location')!)
 
       expect(resp).not.toBeNull()
       expect(resp.status).toBe(301)
       expect(loc.pathname).toBe('/exact-path')
+    })
+
+    it('should trim repeated trailing slashes on wildcard route', async () => {
+      const resp = await app.request('/my-path/something///')
+      const loc = new URL(resp.headers.get('location')!)
+
+      expect(resp).not.toBeNull()
+      expect(resp.status).toBe(301)
+      expect(loc.pathname).toBe('/my-path/something')
     })
 
     it('should preserve query parameters when redirecting', async () => {
